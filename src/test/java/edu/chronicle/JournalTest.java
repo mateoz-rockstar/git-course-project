@@ -32,6 +32,38 @@ class JournalTest {
         assertEquals(List.of("first", "second"), new Journal(file, clock).list());
     }
 
+    @Test void limitKeepsLastEntriesInOrder() throws Exception {
+        Path file = directory.resolve("journal.txt");
+        Files.write(file, List.of("first", "second", "third"));
+
+        Journal journal = new Journal(file, clock);
+
+        assertEquals(List.of("second", "third"), journal.list(2));
+        assertEquals(List.of("first", "second", "third"), journal.list());
+    }
+
+    @Test void largeLimitReturnsOnlyActiveEntries() throws Exception {
+        Path file = directory.resolve("journal.txt");
+        Files.write(file, List.of("first", "second"));
+        Files.writeString(directory.resolve("journal.txt.1"), "old");
+
+        Journal journal = new Journal(file, clock);
+
+        assertEquals(List.of("first", "second"), journal.list(5));
+    }
+
+    @Test void limitHandlesMissingAndEmptyJournal() throws Exception {
+        Path file = directory.resolve("journal.txt");
+        Journal journal = new Journal(file, clock);
+
+        assertTrue(journal.list(2).isEmpty());
+        assertFalse(Files.exists(file));
+
+        Files.createFile(file);
+
+        assertTrue(journal.list(2).isEmpty());
+    }
+
     @Test void absentJournalIsEmpty() throws Exception {
         assertTrue(new Journal(directory.resolve("missing.txt"), clock).list().isEmpty());
     }
